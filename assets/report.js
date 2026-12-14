@@ -9,7 +9,7 @@ const questions = [
   'Which city has the highest median sale price?',
   'Where does the mean exceed the median by the largest percentage?',
   'Which cities change rank when we limit sale prices?',
-  'Which campus areas gained or lost value from 2024 to 2025?',
+  'Which campus areas saw prices rise or fall from 2024 to 2025?',
   'Where do homes go under contract fastest and slowest?',
   'Where is the property tax burden highest and lowest?',
   'Which city has the lowest median price for this bedroom count?',
@@ -27,7 +27,7 @@ const most = (items, field) => items.filter(c => c[field] === items[0][field]);
 const input = id => el(id).valueAsNumber;
 
 function chart(title, body, legend = '') {
-  return `<h3>${title}</h3>${legend && `<div class="legend">${legend}</div>`}${body}`;
+  return `<div class="chart-title"><h3>${title}</h3>${legend && `<div class="legend">${legend}</div>`}</div>${body}`;
 }
 
 function meanChart(items) {
@@ -79,7 +79,7 @@ function monthlyChart(values) {
   const points = values.map((v, i) => [(i + .5) * 100 / 12, 100 - v * 100 / (max || 1)]);
   const dots = points.map(([x,y], i) =>
     `<span class="month-dot ${values[i] === max && max ? 'accent' : ''}" style="left:${x}%;top:${y}%">
-      <strong>${values[i]}</strong></span>`
+      <span class="sr">${months[i]} </span><strong>${values[i]}</strong></span>`
   ).join('');
   return `<div class="axis">Number of sales</div>
     <div class="trend">
@@ -88,7 +88,7 @@ function monthlyChart(values) {
           vector-effect="non-scaling-stroke" stroke-width="2.5"/>
       </svg>${dots}
     </div>
-    <div class="month-names">${months.map(m => `<span>${m.slice(0,3)}</span>`).join('')}</div>
+    <div class="month-names" aria-hidden="true">${months.map(m => `<span>${m.slice(0,3)}</span>`).join('')}</div>
     <div class="axis centered">Month of closing</div>`;
 }
 
@@ -96,7 +96,8 @@ function extremeChart(items, field, format, detail, lowLabel, highLabel) {
   const sorted = desc(items, field);
   const high = most(sorted, field);
   const low = most(sorted.slice().reverse(), field);
-  const summary = `${highLabel} — ${bold(names(high))} (${format(high[0][field])}). ${lowLabel} — ${bold(names(low))} (${format(low[0][field])}).`;
+  const summary = `${bold(names(high))} ${highLabel} at ${bold(format(high[0][field]))}.
+    <span class="other">${bold(names(low))} ${lowLabel} at ${bold(format(low[0][field]))}.</span>`;
   const data = sorted.map(c => ({
     name: c.name, value: c[field], detail: detail(c),
     accent: high.includes(c) ? 'accent' : low.includes(c) ? 'loss' : ''
@@ -146,7 +147,7 @@ function evaluateQuestion(q, m) {
       const sorted = desc(m.cities, 'rawMean');
       const movers = sorted.filter(c => c.rawMeanRank !== c.meanRank);
       return [
-        movers.map(c => `${bold(c.name)} moves ${movement(c).toLowerCase()} (#${c.rawMeanRank} to #${c.meanRank}).`).join(' '),
+        movers.map(c => `${bold(c.name)} moves ${movement(c).toLowerCase()} ${Math.abs(c.rawMeanRank-c.meanRank) === 1 ? 'place' : 'places'} (#${c.rawMeanRank} to #${c.meanRank}).`).join(' '),
         chart('Rank by mean price before and after the price rule', rankChart(sorted), legendPair('All prices', 'In range')),
         'Rank 1 is the highest mean. In range means $10,000–$5,000,000 inclusive. Means are displayed to the nearest dollar.'
       ];
@@ -156,24 +157,28 @@ function evaluateQuestion(q, m) {
       const top = most(sorted, 'change');
       const declines = sorted.filter(c => c.change < 0);
       return [
-        `${bold(names(top))} recorded the largest increase at ${bold(pct(sorted[0].change))}. Median prices fell in ${list(declines.map(c => shortName(c.name) + ' (' + pct(c.change) + ')'))}.`,
+        `${bold(names(top))} recorded the largest increase at ${bold(pct(sorted[0].change))}. <span class="other">Prices fell in ${list(declines.map(c => bold(shortName(c.name)) + ' (' + pct(c.change) + ')'))}.</span>`,
         chart('Change in median sale price by campus area', changeChart(sorted)),
         scope + ' Percent change is relative to the 2024 median. Years follow the closing date.'
       ];
     }
     case 5: {
-      const { summary, data } = extremeChart(m.campuses, 'days', days, c => sales(c.daysCount), 'Fastest', 'Slowest');
+      const { summary, data } = extremeChart(m.campuses, 'days', days, c => sales(c.daysCount), 'tie for fastest', 'is slowest');
       return [summary, chart('Median time to contract by campus area', bars(data, 'Campus area · sales used', 'Median days', days)), scope + ' ' + time];
     }
     case 6: {
-      const { summary, data } = extremeChart(m.campuses, 'burden', pct, c => sales(c.taxCount), 'Lowest', 'Highest');
-      return [summary, chart('Annual tax as a share of sale price', bars(data, 'Campus area · sales used', 'Tax burden (%)', pct)),
+      const { summary, data } = extremeChart(m.campuses, 'burden', pct, c => sales(c.taxCount), 'has the lowest burden', 'has the highest burden');
+      const totals = `<details class="tax"><summary>Check the two totals for each area</summary>
+          ${desc(m.campuses, 'burden').map(c => `<p><b>${shortName(c.name)}</b>
+            <span>${price(c.tax)} tax</span><span>${price(c.base)} sale value</span></p>`).join('')}
+        </details>`;
+      return [summary, chart('Annual tax as a share of sale price', bars(data, 'Campus area · sales used', 'Tax burden (%)', pct) + totals),
         scope + ' Total annual tax ÷ total price for the same sales. Each tax is positive and strictly below 10% of the price.'];
     }
     case 7: {
       const beds = input('q7beds');
       if (!Number.isInteger(beds) || beds < 0) return ['Enter a whole number of bedrooms.', '', scope];
-      const result = minimumChart(bedroomPrices(m, beds), 'median', price, 'The lowest median', 'Median price (USD)');
+      const result = minimumChart(bedroomPrices(m, beds), 'median', price, `For exactly ${beds} ${beds === 1 ? 'bedroom' : 'bedrooms'}, the lowest median`, 'Median price (USD)');
       return [result.summary, chart(`Sale prices for ${beds}-bedroom homes`, result.graphic), scope + ' Bedroom count must match exactly.'];
     }
     case 8: {
@@ -223,8 +228,17 @@ export function updateAnswer(q, market) {
 }
 
 export function showQuestion(q, market) {
-  el('questions').innerHTML = titles.map((title, i) =>
-    `<a href="#q${i+1}" ${i+1 === q ? 'aria-current="page"' : ''}><b>Q${i+1}</b><span>${title}</span></a>`).join('');
+  if (!el('questions').childElementCount) {
+    el('questions').innerHTML = titles.map((title, i) => {
+      const section = i === 0 ? 'Full market' : i === 6 ? 'Your selection' : '';
+      return `${section && `<strong class="kicker">${section}</strong>`}
+        <a href="#q${i+1}" aria-label="Q${i+1} ${title}"><b>Q${i+1}</b><span>${title}</span>${icon('next')}</a>`;
+    }).join('');
+  }
+  for (const a of el('questions').querySelectorAll('a')) {
+    if (a.hash === '#q'+q) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
   el('question').innerHTML = `<span>Q${q}</span> ${questions[q-1]}`;
   for (const group of el('question-filters').children) group.hidden = Number(group.dataset.for) !== q;
   const prev = q > 1 ? `<a href="#q${q-1}">${icon('prev')}Q${q-1}</a>` : '<span></span>';

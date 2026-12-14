@@ -71,7 +71,7 @@ export function options(id, values, all) {
 }
 
 export function bars(items, axis, measure, format = num, field = 'value') {
-  const maximum = Math.max(...items.map(d => d[field]), 1e-9);
+  const maximum = Math.max(...items.map(d => d[field])) || 1;
   return `<div class="bar-heading"><span>${axis}</span><span>${measure}</span></div>` +
     items.map(d => {
       const value = d[field];
@@ -80,7 +80,7 @@ export function bars(items, axis, measure, format = num, field = 'value') {
       const attributes = d.button ? `data-name="${esc(d.name)}"` : '';
       return `<${kind} ${attributes} class="bar-row ${d.accent || ''}">
         <span class="place" title="${esc(d.name)}">${name}</span>
-        <span class="track">${value === null ? '' :
+        <span class="track ${value === 0 ? 'zero' : ''}">${value === null ? '' :
           `<span class="fill" style="width:${100 * value / maximum}%"></span>`}</span>
         <strong>${value === null ? '—' : format(value)}</strong>
         ${d.detail ? `<small>${d.detail}</small>` : ''}
