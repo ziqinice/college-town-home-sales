@@ -1,33 +1,202 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Explore home sales near university campuses. Compare college-town prices, time on market, and distance to campus with transparent data definitions.">
-<title>Campus & Keys | College-town home sales</title>
-<link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="assets/styles.css">
-<script defer src="assets/data.js"></script><script defer src="assets/app.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Compare sale prices, time on market, tax burdens and distance to campus across U.S. college towns.">
+  <title>Campus &amp; Keys · College-town home sales</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/styles.css">
+  <script type="module" src="assets/app.js"></script>
 </head>
 <body>
-<a class="skip" href="#explorer">Skip to explorer</a>
-<header class="topbar"><a class="brand" href="#"><span class="brand-icon" aria-hidden="true">⌂</span> Campus <span class="amp">&</span> Keys</a><nav aria-label="Main navigation"><a class="active" href="#explorer">Market explorer</a><a href="#methodology">About the data</a><a href="https://github.com/ziqinice/college-town-home-sales" target="_blank" rel="noopener">GitHub</a></nav><span class="course">BDI 475 · FALL 2026</span></header>
-<main>
-<section class="hero"><div><p class="eyebrow">A CLOSER LOOK AT COLLEGE TOWNS</p><h1>Different campuses.<br>Different housing markets.</h1><p class="hero-copy">Explore what homes sold for, how quickly they found a buyer, and how the market changes around campus.</p></div><div class="hero-facts"><span class="tiny-label">THE DATASET AT A GLANCE</span><div><strong id="total-count">—</strong><span>completed home sales</span></div><p><b id="campus-count">—</b> campuses <i></i><b id="city-count">—</b> cities & towns <i></i><b id="state-count">—</b> states</p><span class="collection">Collected March 2026 · historical sales</span></div></section>
-<section id="explorer" class="workspace" aria-labelledby="explore-title">
-<aside class="filters"><div class="filter-heading"><h2>Find your market</h2><button id="reset" class="text-button" type="button">Reset</button></div><p>Narrow the view. Every chart and metric updates together.</p>
-<label for="campus">Campus area</label><select id="campus"><option value="">All campuses</option></select>
-<label for="city">City or town</label><select id="city"><option value="">All cities & towns</option></select>
-<label for="distance">Distance to campus</label><select id="distance"><option value="">Any distance</option><option value="1">Within 1 mile</option><option value="3">Within 3 miles</option><option value="5">Within 5 miles</option><option value="10">Within 10 miles</option></select>
-<label for="budget">Sale price</label><select id="budget"><option value="">All eligible prices</option><option value="250000">Up to $250,000</option><option value="500000">Up to $500,000</option><option value="1000000">Up to $1,000,000</option></select>
-<div class="filter-note"><span aria-hidden="true">ⓘ</span><p>Prices from <strong>$10,000 to $5 million</strong> are included. Distance is straight-line, not driving distance.</p></div><a class="method-link" href="#methodology">Read the methodology</a>
-</aside>
-<div class="results"><div class="section-heading"><div><p class="eyebrow dark">MARKET EXPLORER</p><h2 id="explore-title">The big picture</h2></div><span class="data-tag">Dataset v1.0</span></div>
-<p id="status" class="status" role="status" aria-live="polite">Loading the home sales dataset…</p><div id="error" class="error" hidden></div>
-<div class="metrics" aria-label="Market summary"><article class="metric"><span>Eligible sales</span><strong id="sales">—</strong><small id="sales-note">Completed transactions</small></article><article class="metric"><span>Median sale price</span><strong id="median">—</strong><small>The middle sale, in USD</small></article><article class="metric"><span>Median price / sq ft</span><strong id="ppsf">—</strong><small id="ppsf-note">Positive reported living area only</small></article><article class="metric"><span>Median days on market</span><strong id="dom">—</strong><small id="dom-note">Listing to contract</small></article></div>
-<div class="charts"><article class="panel city-panel"><div class="panel-heading"><div><h3>What does a home cost here?</h3><p>Median sale price by city · USD</p></div><span class="legend"><i></i>Median price</span></div><div id="city-chart" class="city-chart" aria-label="Median sale prices by city"></div><p class="chart-footnote">Select a city bar to explore its sales. Each bar shows the eligible sale count.</p></article>
-<article class="panel distribution-panel"><div class="panel-heading"><div><h3>Where prices cluster</h3><p>Number of eligible sales by price range</p></div></div><div id="distribution" class="distribution"></div><div class="insight"><span class="eyebrow dark">IN THIS SELECTION</span><p id="insight">Your market summary will appear here.</p></div><p class="chart-footnote">The final range includes all eligible sales at or above $2 million.</p></article></div>
-<article class="panel transactions"><div class="panel-heading"><div><h3>Behind the numbers</h3><p id="table-caption">Explore the individual sales in your selection.</p></div><button id="download" class="outline-button" type="button" disabled>Download selection</button></div><div class="table-controls"><label for="sort">Sort sales</label><select id="sort"><option value="recent">Sale date: newest first</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option><option value="distance">Closest to campus</option></select></div><div class="table-scroll"><table><caption class="sr-only">Home sales matching the selected filters</caption><thead><tr><th scope="col">City / listing</th><th scope="col">Sale price</th><th scope="col">Living area</th><th scope="col">To campus</th><th scope="col">Days on market</th><th scope="col">Sold</th></tr></thead><tbody id="sales-table"></tbody></table></div><div class="pagination"><span id="page-label">—</span><div><button id="previous" class="outline-button" type="button" disabled>Previous</button><button id="next" class="outline-button" type="button" disabled>Next</button></div></div></article>
-</div></section>
-<section id="methodology" class="methodology"><div><p class="eyebrow dark">CONTEXT MATTERS</p><h2>Good comparisons start <br>with honest data.</h2><p>This is a historical snapshot of completed sales, not a live listing service or a measure of every home in a town.</p><a href="docs/data_description_sheet.md">Full data description</a> <span>·</span> <a href="data/college_town_home_sales.csv" download>Original CSV</a></div><div class="method-grid"><article><h3>A consistent price rule</h3><p id="exclusion-note">All views use sale prices from $10,000 through $5,000,000, inclusive. Original records are unchanged.</p></article><article><h3>Time to find a buyer</h3><p>Days on market = contract date − list date. Missing dates stay missing; only nonnegative intervals enter the median. Coverage is shown beside the metric. Missing dates are not random, so compare cities with care.</p></article><article><h3>Each sale stays a sale</h3><p>Listing ID identifies each record. Repeated street addresses are kept: separate units and repeat sales can share an address. Campus areas use the dataset’s nearest-campus assignment.</p></article><article><h3>Know what is left out</h3><p>Price per sq ft uses positive, reported living area. Home type is unreliable and is not used for filtering. Lot size, bathroom counts, and taxes contain anomalies and are not used in these metrics. City medians reflect different mixes of homes; distance does not establish causation.</p></article></div></section>
-</main><footer><a class="brand" href="#">Campus <span class="amp">&</span> Keys</a><p>College-town home sales dataset, v1.0 (2026).<br>University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Collected March 2026; values as reported, not verified against county records.</p><span>Built with assistance from ChatGPT Codex.<br><a href="https://github.com/ziqinice/college-town-home-sales/blob/main/AGENT_LOG.md">AI usage record</a></span></footer>
-<noscript><p class="error">Enable JavaScript to use the interactive explorer. The original CSV and data description remain available above.</p></noscript>
-</body></html>
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead">
+  <div class="wrap header-row">
+    <a class="brand" href="#explorer"><img src="assets/favicon.svg" height="34" width="34" alt="">Campus &amp; Keys</a>
+    <nav aria-label="Sections" id="nav">
+      <a href="#explorer">Explore</a>
+      <a href="#q1" id="report-link">Q1–Q10</a>
+      <a href="#compare">Compare</a>
+      <a href="#insights">Insights</a>
+      <a href="#methodology">Methods</a>
+    </nav>
+    <div class="actions">
+      <button id="theme" class="icon-only" aria-label="Switch theme"></button>
+      <button id="share" class="primary" aria-label="Copy view link"><i data-icon="link"></i><span>Share view</span></button>
+    </div>
+  </div>
+</header>
+<div id="notice" role="status"></div>
+<main id="main" tabindex="-1" class="wrap">
+  <div id="loader" role="status">Loading home sales…</div>
+  <noscript>Enable JavaScript to explore the data or download the <a href="data/college_town_home_sales.csv">original CSV</a>.</noscript>
+
+  <section data-page="explorer" hidden>
+    <div class="intro">
+      <h1>College-town home sales</h1>
+      <p id="coverage"></p>
+    </div>
+    <div class="panel" id="explore-filters">
+      <div class="filter-row">
+        <label>Campus area<select id="campus"></select></label>
+        <label>City<select id="city"></select></label>
+        <label>Year<select id="year"></select></label>
+        <label>Bedrooms<select id="beds"></select></label>
+        <button id="toggle-more" aria-controls="more" aria-expanded="false"><i data-icon="sliders"></i>More filters<span id="applied"></span></button>
+        <button class="quiet" id="reset"><i data-icon="reset"></i>Reset</button>
+      </div>
+      <div class="filter-row" id="more" hidden>
+        <fieldset>
+          <legend>Sale price (USD)</legend>
+          <div class="pair">
+            <input id="priceLow" aria-label="Minimum sale price" type="number" step="any" placeholder="10,000">
+            <span>to</span>
+            <input id="priceHigh" aria-label="Maximum sale price" type="number" step="any" placeholder="5,000,000">
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Distance to campus (miles)</legend>
+          <div class="pair">
+            <input id="near" aria-label="Minimum distance" type="number" step="0.1" min="0">
+            <span>to</span>
+            <input id="far" aria-label="Maximum distance" type="number" step="0.1" min="0">
+          </div>
+          <div id="range">
+            <input id="near-slider" aria-label="Minimum distance slider" type="range" min="0" step="0.1">
+            <input id="far-slider" aria-label="Maximum distance slider" type="range" min="0" step="0.1">
+          </div>
+        </fieldset>
+        <label>Basement
+          <select id="basement">
+            <option value="">Any</option><option value="1">Yes</option><option value="0">No</option><option value="unknown">Unknown</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <p id="status" aria-live="polite"></p>
+    <div id="metrics" class="panel"></div>
+    <div class="market-grid">
+      <article class="panel map-panel">
+        <div class="panel-title">
+          <h2>Campus map</h2><button id="all-locations" class="quiet"><i data-icon="globe"></i>All areas</button>
+        </div>
+        <p class="note">Select a campus area to filter the sales.</p>
+        <div id="map"></div>
+        <div class="map-note note" id="map-note"></div>
+      </article>
+      <article class="panel">
+        <h2>Median price by city</h2>
+        <p class="note">Select a row to explore that city.</p>
+        <div id="city-chart" class="scroll-list"></div>
+      </article>
+    </div>
+    <div class="panel">
+      <h2>Sale price distribution</h2>
+      <p id="price-summary" class="note"></p>
+      <div id="distribution"></div>
+    </div>
+    <section class="panel">
+      <div class="panel-title">
+        <h2>Individual sales</h2>
+        <button id="download"><i data-icon="download"></i>Export CSV</button>
+      </div>
+      <table id="transactions">
+        <caption class="sr">Sales matching the explorer filters. Select a column to sort.</caption>
+        <thead><tr id="headers"></tr></thead>
+        <tbody id="records"></tbody>
+      </table>
+      <div class="panel-title pagination">
+        <span id="page-label" class="note"></span>
+        <div><button id="prev" aria-label="Previous page"><i data-icon="prev"></i></button>
+        <button id="next" aria-label="Next page"><i data-icon="next"></i></button></div>
+      </div>
+    </section>
+  </section>
+
+  <section data-page="report" hidden>
+    <h1>Market questions</h1>
+    <p class="subtitle">Q1–Q6 cover the full market. Q7–Q10 each have their own filters.</p>
+    <div class="report-layout">
+      <nav id="questions" aria-label="Choose a question"></nav>
+      <article id="report-panel" class="panel">
+        <h2 id="question"></h2>
+        <div id="question-filters">
+          <div data-for="7" hidden>
+            <label>Exact bedrooms<input id="q7beds" type="number" min="0" step="1" value="3"></label>
+          </div>
+          <div data-for="8" hidden>
+            <label>Min price (USD)<input type="number" id="q8min" step="any" value="200000"></label>
+            <label>Max price (USD)<input type="number" id="q8max" step="any" value="500000"></label>
+          </div>
+          <div data-for="9" hidden>
+            <label>City<select id="q9city"></select></label>
+            <label>Sale year<select id="q9year"></select></label>
+          </div>
+          <div data-for="10" hidden>
+            <label>Campus area<select id="q10campus"></select></label>
+            <label>Max budget (USD)<input type="number" id="q10budget" step="any" value="400000"></label>
+            <label>Min bedrooms<input id="q10beds" type="number" min="0" step="1" value="3"></label>
+          </div>
+        </div>
+        <p id="answer" aria-live="polite"></p>
+        <div id="q-chart"></div>
+        <p id="q-rule" class="note"></p>
+        <div id="q-page" class="panel-title"></div>
+      </article>
+    </div>
+  </section>
+
+  <section data-page="compare" hidden>
+    <h1>Compare markets</h1>
+    <p class="subtitle">Choose two markets. Each column includes all years and all sales in the $10,000–$5,000,000 range.</p>
+    <div class="panel" id="comparison">
+      <label>Compare by<select id="level"><option value="city">City</option><option value="campus">Campus area</option></select></label>
+      <div class="twins">
+        <label>First market<select id="left"></select></label>
+        <label>Second market<select id="right"></select></label>
+      </div>
+      <div id="compare-result" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section data-page="insights" hidden>
+    <h1>Insights</h1>
+    <article class="panel essay">
+      <p class="kicker">P1 · Data quality</p>
+      <h2>How one city moved two places</h2>
+      <div id="quality"></div>
+    </article>
+    <article class="panel essay">
+      <p class="kicker">P2 · Working with a coding agent</p>
+      <h2>From a notebook to a live question</h2>
+      <div id="reflection"></div>
+    </article>
+  </section>
+
+  <section data-page="methodology" hidden>
+    <h1>Data &amp; methods</h1>
+    <div class="panel essay">
+      <h2>Which sales count?</h2>
+      <p id="scope"></p>
+      <p>Q2 uses all prices. Q3 ranks cities twice, first with every sale and then within the price range. Q9 counts every dated sale, regardless of price. Q7, Q8 and Q10 apply their inputs within the price range, including both endpoints. Q1–Q6 use their own full samples, independent of Explore.</p>
+      <h2>Dates and missing values</h2>
+      <p>Days on market = contract date − listing date in calendar days. Both dates are required. Same-day contracts count as zero. Missing observations are excluded only from statistics that need them. Off-market sales often lack listing dates, so coverage varies by location. Month and year use the closing date.</p>
+      <p id="window"></p>
+      <p>Basement blanks are grouped as Unknown. Price per square foot requires positive living area. A dash denotes an unavailable value. We use the median of individual observations unless an average, rate or count is specified. Ties are checked before rounding.</p>
+      <h2>Groups and locations</h2>
+      <p>Each listing ID represents a sale. Shared street addresses can represent separate units. All are kept. Cities combine city and state. Campus areas use the university field. Map pins mark the median sale coordinates of each area's most frequently represented city. Distance is the supplied straight-line mileage to the nearest campus landmark.</p>
+      <h2>Changes and tax burden</h2>
+      <p>Annual price change compares the 2025 median with the 2024 median, relative to 2024. Differences in the mix of sold homes can affect this measure. Q6 divides total annual tax by total price for the same records. Each must have a price in scope and an annual tax greater than zero and strictly below 10% of the sale price.</p>
+      <h2>Source</h2>
+      <p>College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026 from public listings. The source reports historical sales with varying coverage and unverified property attributes.</p>
+      <div class="sources"><a href="data/college_town_home_sales.csv" download>Download original CSV</a>
+        <a href="https://github.com/ziqinice/college-town-home-sales/blob/main/docs/data_description_sheet.md">Data description</a>
+        <a href="https://github.com/topojson/us-atlas">State boundaries · US Atlas</a>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="wrap"><span>Campus &amp; Keys</span><a href="#methodology">Data &amp; methods</a><a href="https://github.com/ziqinice/college-town-home-sales">GitHub</a></footer>
+</body>
+</html>
