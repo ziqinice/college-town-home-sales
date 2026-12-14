@@ -155,9 +155,12 @@ function setExtra(open) {
 function syncSliders() {
   for (const id of ['near','far']) {
     const slider = el(id+'-slider');
-    slider.value = el(id).value || defaults[id];
+    const value = el(id).value || defaults[id];
+    slider.step = Number.isInteger(Number(value) * 10) ? '0.1' : 'any';
+    slider.value = value;
     el('range').style.setProperty('--'+id, (100*slider.value / market.maxDistance) + '%');
   }
+  el('near-slider').style.zIndex = Number(el('near-slider').value) > market.maxDistance / 2 ? '1' : '';
 }
 
 function renderMetrics(s) {
@@ -186,7 +189,7 @@ function renderDistribution(rows) {
     : '';
 }
 
-function renderExplore(params) {
+function renderExplore(params, resetMap) {
   const f = readFilters();
   const allLocations = D.filter(market.scoped, { ...f, city: '', campus: '' });
   const selected = f.city || f.campus ? D.filter(allLocations, f) : allLocations;
@@ -205,7 +208,7 @@ function renderExplore(params) {
     : 'No sales match. Check the range endpoints or reset the filters.';
   renderMetrics(stats);
   const campus = f.campus || market.cities.find(c => c.name === f.city)?.raw[0].university || '';
-  setMap?.(campus, allLocations);
+  setMap?.(campus, allLocations, resetMap);
   const groups = D.cityPrices(selected);
   const data = groups.map(g => ({
     name: g.name, value: g.median, detail: sales(g.count), button: true, accent: g.median === groups[0].median ? 'accent' : ''
@@ -216,17 +219,17 @@ function renderExplore(params) {
   displaySales(selected, params);
 }
 
-function refresh() {
+function refresh(resetMap = false) {
   clearTimeout(filterTimer);
   filterTimer = null;
-  renderExplore();
+  renderExplore(undefined, resetMap);
   saveView();
 }
 
 function pickCampus(name) {
   el('campus').value = el('campus').value === name && !el('city').value ? '' : name;
   cityList();
-  refresh();
+  refresh(!name);
 }
 
 function bindExplore() {
@@ -235,7 +238,7 @@ function bindExplore() {
     for (const id of explorer) el(id).value = defaults[id];
     cityList();
     syncSliders();
-    refresh();
+    refresh(true);
   };
   el('all-locations').onclick = () => pickCampus('');
   el('city-chart').onclick = e => {
@@ -249,8 +252,9 @@ function bindExplore() {
     const input = e.target;
     if (input.id === 'campus') cityList();
     if (input.type === 'range') {
-      if (input.id === 'near-slider') el('near').value = Math.min(input.value, el('far-slider').value);
-      else el('far').value = Math.max(input.value, el('near-slider').value);
+      const snapped = Math.round(input.valueAsNumber * 10) / 10;
+      if (input.id === 'near-slider') el('near').value = Math.min(snapped, el('far-slider').value);
+      else el('far').value = Math.max(snapped, el('near-slider').value);
     }
     syncSliders();
     clearTimeout(filterTimer);
@@ -280,6 +284,11 @@ function renderComparison() {
     ['Median distance to campus', 'distance', miles],
     ['Median price per square foot', 'ppsf', money]
   ];
+  const [high, low] = pair.slice().sort((a,b) => b.median - a.median);
+  const gap = high.median - low.median;
+  const conclusion = gap
+    ? `The median price in ${esc(shortName(high.name))} was <b>${price(gap)} higher</b> than in ${esc(shortName(low.name))}.`
+    : 'Both selections have the same median price.';
   el('compare-result').innerHTML = `<div class="twins">${pair.map(d => `<h2>${esc(d.name)}</h2>`).join('')}</div>` +
     labels.map(([label, key, format]) => {
       const maximum = Math.max(...pair.map(d => d[key]));
@@ -287,7 +296,7 @@ function renderComparison() {
         `<div><strong>${format(d[key])}</strong><span class="track"><span class="fill"
           style="width:${100 * d[key] / maximum}%"></span></span></div>`
       ).join('') + '</div>';
-    }).join('');
+    }).join('') + `<p class="difference">${conclusion}</p>`;
 }
 
 async function load() {

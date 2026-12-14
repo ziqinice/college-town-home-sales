@@ -60,9 +60,9 @@
         <fieldset>
           <legend>Distance to campus (miles)</legend>
           <div class="pair">
-            <input id="near" aria-label="Minimum distance" type="number" step="0.1" min="0">
+            <input id="near" aria-label="Minimum distance" type="number" step="any" min="0">
             <span>to</span>
-            <input id="far" aria-label="Maximum distance" type="number" step="0.1" min="0">
+            <input id="far" aria-label="Maximum distance" type="number" step="any" min="0">
           </div>
           <div id="range">
             <input id="near-slider" aria-label="Minimum distance slider" type="range" min="0" step="0.1">
@@ -83,7 +83,7 @@
         <div class="panel-title">
           <h2>Campus map</h2><button id="all-locations" class="quiet"><i data-icon="globe"></i>All areas</button>
         </div>
-        <p class="note">Select a campus area to filter the sales.</p>
+        <p class="note">Select a dot or shaded state to filter by campus area.</p>
         <div id="map"></div>
         <div class="map-note note" id="map-note"></div>
       </article>

@@ -1,5 +1,5 @@
 import { median } from './data.js';
-import { el, esc, shortName, price, sales } from './display.js';
+import { el, esc, shortName, price, sales, icon } from './display.js';
 
 // Albers equal-area projection with the standard parallels for the contiguous US.
 const rad = Math.PI / 180;
@@ -47,6 +47,68 @@ function anchors(cities) {
   });
 }
 
+// Change the view box so pins, boundaries and click targets share a coordinate system.
+function enableZoom(svg, height, places, selected) {
+  const levels = [1, 1.65, 2.6, 4];
+  let level = 0;
+  let center = [450, height/2];
+  const clamp = (n, low, high) => Math.max(low, Math.min(n, high));
+  function redraw() {
+    const zoom = levels[level];
+    const w = 936 / zoom;
+    const h = (height + 36) / zoom;
+    const x = clamp(center[0] - w/2, -18, 918 - w);
+    const y = clamp(center[1] - h/2, -18, height + 18 - h);
+    center = [x + w/2, y + h/2];
+    svg.setAttribute('viewBox', [x,y,w,h].join(' '));
+    svg.classList.toggle('zoomed', level > 0);
+    svg.style.setProperty('--pin-scale', 1 / Math.sqrt(zoom));
+    el('zoom-out').disabled = level === 0;
+    el('zoom-in').disabled = level === levels.length - 1;
+  }
+  el('zoom-in').onclick = () => {
+    if (!level) center = places.get(selected()) || [
+      median([...places.values()].map(p => p[0])), median([...places.values()].map(p => p[1]))
+    ];
+    level++;
+    redraw();
+  };
+  el('zoom-out').onclick = () => {
+    level--;
+    redraw();
+  };
+  let drag = null;
+  svg.onpointerdown = event => {
+    if (level && event.isPrimary && event.button === 0) {
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, center };
+    }
+  };
+  svg.onpointermove = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = drag.x - e.clientX;
+    const dy = drag.y - e.clientY;
+    if (Math.hypot(dx,dy) < 4) return;
+    svg.setPointerCapture(e.pointerId);
+    const scale = svg.viewBox.baseVal.width / svg.clientWidth;
+    center = [drag.center[0] + dx * scale, drag.center[1] + dy * scale];
+    redraw();
+  };
+  svg.onpointerup = svg.onpointercancel = svg.onpointerleave = () => { drag = null; };
+  svg.onfocusin = event => {
+    const point = places.get(event.target.dataset.campus);
+    if (level && point && !drag && event.target.matches(':focus-visible')) {
+      center = point;
+      redraw();
+    }
+  };
+  redraw();
+  return campus => {
+    if (campus) center = places.get(campus);
+    else level = 0;
+    redraw();
+  };
+}
+
 export function drawMap(topology, market, select) {
   const states = stateRings(topology);
   const places = anchors(market.cities);
@@ -67,41 +129,68 @@ export function drawMap(topology, market, select) {
   }).join('');
   const pins = places.map(place => {
     const [x,y] = xy(place.point);
+    const left = ['WI','IA','IL','GA'].includes(place.state);
     return `<g class="pin" data-campus="${esc(place.campus)}" role="button" tabindex="0"
        aria-label="${esc(place.campus)}" transform="translate(${x} ${y})">
-       <circle class="hit" r="17"/><circle class="dot" r="10"/></g>`;
+       <g class="pin-mark"><circle class="hit" r="13"/><circle class="dot" r="9"/>
+       <text x="${left ? -15 : 15}" y="6" text-anchor="${left ? 'end' : 'start'}">${place.state}</text></g></g>`;
   }).join('');
 
   const map = el('map');
-  map.innerHTML = `<svg viewBox="-18 -18 936 ${h + 36}" role="group" aria-label="US campus areas">${statePaths}${pins}</svg>`;
+  const coords = new Map(places.map(p => [p.campus, xy(p.point)]));
+  map.innerHTML = `<svg id="atlas" viewBox="-18 -18 936 ${h + 36}" role="group" aria-label="US campus areas">${statePaths}${pins}</svg>
+    <div class="zoom">
+      <button aria-label="Zoom in" title="Zoom in" id="zoom-in">${icon('plus')}</button>
+      <button aria-label="Zoom out" title="Zoom out" id="zoom-out">${icon('minus')}</button>
+    </div>
+    <div id="tip" aria-hidden="true" hidden></div>`;
   const campusAt = e => e.target.closest('[data-campus]')?.dataset.campus;
   map.onclick = e => { if (campusAt(e)) select(campusAt(e)); };
   map.onkeydown = e => {
-    if (e.key === ' ' || e.key === 'Enter') {
+    if (campusAt(e) && (e.key === ' ' || e.key === 'Enter')) {
       e.preventDefault();
       select(campusAt(e));
     }
   };
 
   let current = '';
-  let summaries = new Map();
-  function label(name) {
-    const area = summaries.get(name);
-    el('map-note').textContent = area
-      ? `${shortName(name)} · ${sales(area.length)} · ${price(median(area))} median`
-      : `${places.length} campus areas · Contiguous United States`;
+  const moveTo = enableZoom(el('atlas'), h, coords, () => current);
+  const labels = new Map();
+  const tip = el('tip');
+  const hide = () => { tip.hidden = true; };
+  function showTip(e) {
+    const name = campusAt(e);
+    if (!name || e.pointerType === 'touch' || e.buttons) return hide();
+    const point = new DOMPoint(...coords.get(name)).matrixTransform(el('atlas').getScreenCTM());
+    const bounds = map.getBoundingClientRect();
+    tip.innerHTML = `<b>${shortName(name)}</b>${labels.get(name)}`;
+    tip.hidden = false;
+    const left = point.x - bounds.left - tip.offsetWidth/2;
+    const top = Math.max(0, Math.min(bounds.height, point.y - bounds.top));
+    tip.style.left = Math.max(0, Math.min(left, bounds.width - tip.offsetWidth)) + 'px';
+    tip.style.top = (top > tip.offsetHeight + 16 ? top - tip.offsetHeight - 16 : top + 16) + 'px';
   }
-  map.onpointerover = map.onfocusin = e => label(campusAt(e) || current);
-  map.onpointerleave = map.onfocusout = () => label(current);
-  return (selected, regionRows) => {
+  map.onpointerover = map.onfocusin = showTip;
+  map.onpointerleave = map.onpointerdown = map.onfocusout = hide;
+
+  return (selected, regionRows, reset) => {
+    hide();
+    if (current !== selected || reset) moveTo(selected);
     current = selected;
-    summaries = new Map(places.map(p => [p.campus, []]));
+    const summaries = new Map(places.map(p => [p.campus, []]));
     for (const s of regionRows) summaries.get(s.university).push(s.price);
+    for (const [name, prices] of summaries) {
+      const detail = prices.length ? price(median(prices)) + ' median · ' + sales(prices.length) : 'No sales';
+      labels.set(name, detail);
+    }
     for (const region of map.querySelectorAll('[data-campus]')) {
       const active = selected === region.dataset.campus;
       region.classList.toggle('chosen', active);
+      region.classList.toggle('muted', !summaries.get(region.dataset.campus).length);
       if (region.matches('.pin')) region.setAttribute('aria-pressed', active);
     }
-    label(selected);
+    el('map-note').innerHTML = selected
+      ? `<b>${shortName(selected)} area</b> · ${labels.get(selected)}`
+      : 'Campus area <span>Zoom in to drag the map</span>';
   };
 }
