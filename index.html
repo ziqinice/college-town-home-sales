@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Compare sale prices, time on market, tax burdens and distance to campus across U.S. college towns.">
   <title>Campus &amp; Keys · College-town home sales</title>
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="preload" href="assets/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/dm-serif-text.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/styles.css">
   <script type="module" src="assets/app.js"></script>
 </head>
@@ -13,10 +15,10 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="masthead">
   <div class="wrap header-row">
-    <a class="brand" href="#explorer"><img src="assets/favicon.svg" height="34" width="34" alt="">Campus &amp; Keys</a>
+    <a class="brand" href="#explorer"><img src="assets/favicon.svg?v=2" height="35" width="35" alt="">Campus &amp; Keys</a>
     <nav aria-label="Sections" id="nav">
       <a href="#explorer">Explore</a>
-      <a href="#q1" id="report-link">Q1–Q10</a>
+      <a href="#q1" id="report-link" title="Q1–Q10">Questions</a>
       <a href="#compare">Compare</a>
       <a href="#insights">Insights</a>
       <a href="#methodology">Methods</a>
@@ -34,7 +36,7 @@
 
   <section data-page="explorer" hidden>
     <div class="intro">
-      <h1>College-town home sales</h1>
+      <h1>College-town <em>home sales</em></h1>
       <p id="coverage"></p>
     </div>
     <div class="panel" id="explore-filters">

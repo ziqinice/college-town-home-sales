@@ -162,8 +162,8 @@ function syncSliders() {
 
 function renderMetrics(s) {
   const items = [
-    ['tag', 'Median sale price', price(s.median), 'Per home'],
-    ['home', 'Completed sales', num(s.count), 'In selection'],
+    ['tag', 'Median sale price', price(s.median), 'Per home · USD'],
+    ['home', 'Completed sales', num(s.count), 'Of ' + num(market.all.length) + ' records'],
     ['clock', 'Median days on market', num(s.days), sales(s.daysCount) + ' with both dates'],
     ['size', 'Median price / sq ft', money(s.ppsf), sales(s.areaCount) + ' with area']
   ];
@@ -297,7 +297,9 @@ async function load() {
   if (!response.ok) throw new Error('Sales file unavailable');
   market = D.buildMarket(D.parseCSV(await response.text()));
   market.campuses.sort((a,b) => shortName(a.name).localeCompare(shortName(b.name)));
-  el('coverage').textContent = `${market.campuses.length} campuses · ${market.cities.length} cities · ${market.years[0]}–${market.years.at(-1)}`;
+  el('coverage').innerHTML = `<span>${icon('college')}${market.campuses.length} campuses</span>
+    <span>${icon('pin')}${market.cities.length} cities</span>
+    <span>${icon('calendar')}${market.years[0]}–${market.years.at(-1)}</span>`;
   const states = await geography;
   if (states) setMap = drawMap(states, market, pickCampus);
   else el('map-note').textContent = 'The map could not load. Select a campus in the filters above.';
